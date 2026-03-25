@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resuelvemates</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  background: #f7f4ed;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 16px 60px;
+  color: #1a1a1a;
+}
+h1 { font-size: 1.8rem; font-weight: 900; color: #4a90d9; margin-bottom: 4px; }
+.subtitle { font-size: 1rem; color: #888; margin-bottom: 24px; font-weight: 600; }
+
+/* TABS */
+.tabs {
+  display: flex;
+  background: #fff;
+  border-radius: 16px;
+  padding: 6px;
+  gap: 4px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+  margin-bottom: 24px;
+  width: 100%;
+  max-width: 440px;
+}
+.tab {
+  flex: 1;
+  padding: 10px 6px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  color: #888;
+  transition: all 0.2s;
+}
+.tab.active {
+  background: #4a90d9;
+  color: white;
+}
+
+/* CARDS */
+.card {
+  background: #fff;
+  border-radius: 24px;
+  padding: 24px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+  width: 100%;
+  max-width: 440px;
+  margin-bottom: 20px;
+}
+
+/* PANEL — solo uno visible a la vez */
+.panel { display: none; width: 100%; max-width: 440px; flex-direction: column; align-items: center; gap: 0; }
+.panel.active { display: flex; }
+
+/* INPUT MANUAL */
+.input-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+.num-input {
+  width: 100px;
+  height: 70px;
+  font-size: 2.2rem;
+  font-weight: 800;
+  text-align: center;
+  border: 3px solid #ddd;
+  border-radius: 16px;
+  background: #f7f4ed;
+  color: #1a1a1a;
+  outline: none;
+}
+.plus-sign { font-size: 2.4rem; font-weight: 900; color: #4a90d9; }
+.btn-main {
+  width: 100%;
+  padding: 16px;
+  background: #4a90d9;
+  color: white;
+  border: none;
+  border-radius: 16px;
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.btn-main:disabled { opacity: 0.5; cursor: default; }
+
+/* FOTO */
+.upload-area {
+  border: 3px dashed #ddd;
+  border-radius: 20px;
+  padding: 32px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  margin-bottom: 16px;
+  background: #f7f4ed;
+}
+.upload-area:hover { border-color: #4a90d9; }
+.upload-icon { font-size: 2.5rem; margin-bottom: 10px; }
+.upload-text { font-size: 1rem; font-weight: 700; color: #555; margin-bottom: 4px; }
+.upload-sub { font-size: 0.85rem; color: #aaa; }
+#foto-preview {
+  width: 100%;
+  border-radius: 16px;
+  display: none;
+  margin-bottom: 16px;
+  max-height: 240px;
+  object-fit: contain;
+  background: #f0f0f0;
+}
+
+/* CÁMARA */
+#camera-container {
+  position: relative;
+  width: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #111;
+  margin-bottom: 16px;
+  min-height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#camera-video {
+  width: 100%;
+  display: block;
+  border-radius: 20px;
+}
+.camera-off-msg {
+  color: #888;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: center;
+  padding: 20px;
+}
+.camera-overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+}
+.scan-line {
+  position: absolute;
+  left: 10%; right: 10%;
+  height: 3px;
+  background: rgba(74,144,217,0.7);
+  border-radius: 2px;
+  animation: scan 2s ease-in-out infinite;
+  display: none;
+}
+@keyframes scan {
+  0%   { top: 15%; opacity: 1; }
+  50%  { top: 80%; opacity: 0.6; }
+  100% { top: 15%; opacity: 1; }
+}
+.scan-line.active { display: block; }
+.cam-corner {
+  position: absolute;
+  width: 24px; height: 24px;
+  border-color: #4a90d9;
+  border-style: solid;
+  opacity: 0.8;
+}
+.cam-corner.tl { top: 12px; left: 12px; border-width: 3px 0 0 3px; border-radius: 4px 0 0 0; }
+.cam-corner.tr { top: 12px; right: 12px; border-width: 3px 3px 0 0; border-radius: 0 4px 0 0; }
+.cam-corner.bl { bottom: 12px; left: 12px; border-width: 0 0 3px 3px; border-radius: 0 0 0 4px; }
+.cam-corner.br { bottom: 12px; right: 12px; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+
+.btn-row { display: flex; gap: 10px; margin-bottom: 16px; width: 100%; }
+.btn-secondary {
+  flex: 1;
+  padding: 14px;
+  background: #eee;
+  color: #555;
+  border: none;
+  border-radius: 14px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.btn-secondary.red { background: #ffe8e8; color: #d04040; }
+.btn-danger {
+  padding: 14px;
+  background: #ffe8e8;
+  color: #d04040;
+  border: none;
+  border-radius: 14px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+/* RESULTADO IA */
+.ia-result {
+  background: #f0f7ff;
+  border: 2px solid #4a90d9;
+  border-radius: 16px;
+  padding: 16px 18px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1a1a1a;
+  line-height: 1.6;
+  width: 100%;
+  margin-bottom: 16px;
+  display: none;
+  white-space: pre-wrap;
+}
+.ia-result.visible { display: block; }
+
+/* LOADING */
+.loading {
+  display: none;
+  text-align: center;
+  padding: 16px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #4a90d9;
+}
+.loading.visible { display: block; }
+.spinner {
+  display: inline-block;
+  width: 20px; height: 20px;
+  border: 3px solid #ddd;
+  border-top-color: #4a90d9;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* STEPS */
+.steps-wrapper { width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center; }
+.nav-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 14px 18px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.dots { display: flex; gap: 8px; }
+.dot { width: 11px; height: 11px; border-radius: 50%; background: #ddd; display: inline-block; }
+.dot-active { background: #4a90d9; }
+.dot-done { background: #5cb85c; }
+.btn-nav { padding: 10px 18px; border: none; border-radius: 12px; font-size: 0.95rem; font-weight: 800; cursor: pointer; }
+.btn-prev { background: #eee; color: #555; }
+.btn-next { background: #4a90d9; color: white; }
+.btn-nav:disabled { opacity: 0.3; }
+.step-card {
+  background: #fff;
+  border-radius: 24px;
+  padding: 22px 22px 26px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+  width: 100%;
+  margin-bottom: 12px;
+}
+.step-label { font-size: 0.88rem; font-weight: 900; color: #e04040; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 18px; }
+.step-body { display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.vertical-sum { font-size: 2.4rem; font-weight: 900; line-height: 1.35; min-width: 80px; }
+.plus-row { font-size: 1.8rem; }
+.divider-line { width: 100%; height: 3px; background: #1a1a1a; border-radius: 2px; margin-top: 4px; }
+.result-num { color: #4a90d9; margin-top: 4px; }
+.blocks-area { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.blocks-row { display: flex; flex-direction: row; align-items: flex-start; gap: 0; }
+.tens-col { display: flex; flex-direction: row; align-items: flex-start; gap: 4px; min-width: 60px; }
+.ten-bar { width: 16px; height: 56px; background: #f5c800; border-radius: 4px; display: inline-block; flex-shrink: 0; }
+.sep { width: 2px; height: 56px; background: #ccc; border-radius: 2px; margin: 0 10px; flex-shrink: 0; }
+.units-col { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.units-row { display: flex; flex-direction: row; gap: 4px; }
+.unit-x { width: 20px; height: 20px; position: relative; display: inline-block; flex-shrink: 0; }
+.unit-x::before, .unit-x::after { content: ''; position: absolute; background: #f5c800; border-radius: 3px; width: 3px; height: 20px; left: 8px; top: 0; }
+.unit-x::before { transform: rotate(45deg); }
+.unit-x::after  { transform: rotate(-45deg); }
+.right-panel { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 76px; }
+.pill { width: 74px; padding: 7px 8px; border-radius: 14px; text-align: center; font-size: 1.2rem; font-weight: 800; line-height: 1.2; }
+.pill-blue   { border: 3px solid #4a90d9; background: transparent; }
+.pill-green  { border: 3px solid #5cb85c; background: white; }
+.pill-empty  { border: 3px solid #4a90d9; background: transparent; min-height: 50px; }
+.pill-filled { border: 3px solid #4a90d9; background: #e8f4ff; color: #4a90d9; font-size: 1.4rem; }
+.panel-plus  { font-size: 1rem; font-weight: 900; color: #4a90d9; }
+.panel-line  { width: 54px; height: 3px; background: #555; border-radius: 2px; margin: 1px 0; display: block; }
+.panel-dline { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.explanation { margin-top: 14px; font-size: 0.9rem; font-weight: 600; color: #555; background: #f7f4ed; border-radius: 12px; padding: 12px 14px; line-height: 1.6; }
+.hlr { color: #e04040; font-size: 1.05em; font-weight: 800; }
+.faded { opacity: 0.3; }
+.arrow-down { font-size: 1.3rem; font-weight: 900; color: #f5c800; padding: 2px 0; }
+
+/* API KEY */
+.apikey-card {
+  background: #fff8e1;
+  border: 2px solid #f5c800;
+  border-radius: 16px;
+  padding: 16px 18px;
+  width: 100%;
+  max-width: 440px;
+  margin-bottom: 20px;
+  font-size: 0.88rem;
+  color: #555;
+  line-height: 1.5;
+}
+.apikey-card b { color: #1a1a1a; }
+.apikey-row { display: flex; gap: 8px; margin-top: 10px; }
+.apikey-input {
+  flex: 1;
+  padding: 10px 12px;
+  border: 2px solid #ddd;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  outline: none;
+  background: #f7f4ed;
+}
+.btn-save-key {
+  padding: 10px 16px;
+  background: #4a90d9;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.key-ok { color: #5cb85c; font-weight: 700; font-size: 0.88rem; margin-top: 6px; display: none; }
+
+/* Captura resultado foto en vivo */
+#live-result-box {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  background: rgba(0,0,0,0.72);
+  color: white;
+  padding: 10px 14px;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  display: none;
+  border-radius: 0 0 20px 20px;
+}
+</style>
+</head>
+<body>
+
+<h1>Resuelvemates</h1>
+<p class="subtitle">Suma paso a paso con bloques</p>
+
+<!-- API KEY -->
+<div class="apikey-card" id="apikey-card">
+  <b>Clave de API necesaria</b> para las funciones de foto y c&aacute;mara.<br>
+  Obt&eacute;nla gratis en <b>console.anthropic.com</b> (Settings &rarr; API Keys).
+  <div class="apikey-row">
+    <input class="apikey-input" id="apikey-input" type="password" placeholder="sk-ant-...">
+    <button class="btn-save-key" id="btn-save-key">Guardar</button>
+  </div>
+  <div class="key-ok" id="key-ok">&#10003; Clave guardada</div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" id="tab-manual" onclick="switchTab('manual')">&#9998; Manual</button>
+  <button class="tab" id="tab-foto" onclick="switchTab('foto')">&#128247; Foto</button>
+  <button class="tab" id="tab-camara" onclick="switchTab('camara')">&#127909; C&aacute;mara</button>
+</div>
+
+<!-- PANEL MANUAL -->
+<div class="panel active" id="panel-manual">
+  <div class="card">
+    <div class="input-row">
+      <input class="num-input" id="num1" type="number" min="0" max="99" value="46">
+      <span class="plus-sign">+</span>
+      <input class="num-input" id="num2" type="number" min="0" max="99" value="27">
+    </div>
+    <button class="btn-main" id="btn-calc">Resolver paso a paso</button>
+  </div>
+  <div class="steps-wrapper" id="steps-wrapper"></div>
+</div>
+
+<!-- PANEL FOTO -->
+<div class="panel" id="panel-foto">
+  <div class="card">
+    <div class="upload-area" id="upload-area" onclick="document.getElementById('foto-file').click()">
+      <div class="upload-icon">&#128247;</div>
+      <div class="upload-text">Toca para adjuntar una foto</div>
+      <div class="upload-sub">JPG, PNG o captura de pantalla</div>
+    </div>
+    <input type="file" id="foto-file" accept="image/*" style="display:none">
+    <img id="foto-preview" alt="Vista previa">
+    <div class="loading" id="foto-loading"><span class="spinner"></span>Analizando la suma...</div>
+    <div class="ia-result" id="foto-result"></div>
+    <button class="btn-main" id="btn-foto-resolver" style="display:none">Resolver con IA</button>
+  </div>
+  <div class="steps-wrapper" id="foto-steps-wrapper"></div>
+</div>
+
+<!-- PANEL CÁMARA -->
+<div class="panel" id="panel-camara">
+  <div class="card">
+    <div id="camera-container">
+      <div class="camera-off-msg" id="cam-off-msg">Pulsa "Iniciar c&aacute;mara"<br>para apuntar a una suma</div>
+      <video id="camera-video" autoplay playsinline style="display:none"></video>
+      <canvas id="camera-canvas" style="display:none"></canvas>
+      <div class="camera-overlay">
+        <div class="cam-corner tl"></div>
+        <div class="cam-corner tr"></div>
+        <div class="cam-corner bl"></div>
+        <div class="cam-corner br"></div>
+        <div class="scan-line" id="scan-line"></div>
+      </div>
+      <div id="live-result-box"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" id="btn-cam-start" onclick="startCamera()">&#9654; Iniciar c&aacute;mara</button>
+      <button class="btn-secondary" id="btn-cam-capture" onclick="captureFrame()" style="display:none">&#128247; Capturar</button>
+      <button class="btn-secondary red" id="btn-cam-stop" onclick="stopCamera()" style="display:none">&#9646;&#9646; Parar</button>
+    </div>
+    <div class="loading" id="cam-loading"><span class="spinner"></span>Analizando la suma...</div>
+    <div class="ia-result" id="cam-result"></div>
+    <button class="btn-main" id="btn-cam-resolver" style="display:none">Ver paso a paso</button>
+  </div>
+  <div class="steps-wrapper" id="cam-steps-wrapper"></div>
+</div>
+
+<script>
+/* ===== API KEY ===== */
+var apiKey = localStorage.getItem('rm_apikey') || '';
+if (apiKey) {
+  document.getElementById('apikey-input').value = apiKey;
+  document.getElementById('key-ok').style.display = 'block';
+  document.getElementById('apikey-card').style.borderColor = '#5cb85c';
+}
+document.getElementById('btn-save-key').onclick = function() {
+  apiKey = document.getElementById('apikey-input').value.trim();
+  if (!apiKey) { alert('Introduce tu clave de API'); return; }
+  localStorage.setItem('rm_apikey', apiKey);
+  document.getElementById('key-ok').style.display = 'block';
+  document.getElementById('apikey-card').style.borderColor = '#5cb85c';
+};
+
+/* ===== TABS ===== */
+function switchTab(tab) {
+  var panels = ['manual','foto','camara'];
+  for (var i = 0; i < panels.length; i++) {
+    document.getElementById('panel-' + panels[i]).classList.remove('active');
+    document.getElementById('tab-' + panels[i]).classList.remove('active');
+  }
+  document.getElementById('panel-' + tab).classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (tab !== 'camara') { stopCamera(); }
+}
+
+/* ===== MANUAL ===== */
+var currentStep = 0;
+var stepData = null;
+
+function gid(id) { return document.getElementById(id); }
+
+function startSum() {
+  var n1 = parseInt(gid('num1').value);
+  var n2 = parseInt(gid('num2').value);
+  if (isNaN(n1)) { n1 = 0; }
+  if (isNaN(n2)) { n2 = 0; }
+  if (n1 < 0 || n1 > 99 || n2 < 0 || n2 > 99) { alert('Usa numeros entre 0 y 99'); return; }
+  buildStepData(n1, n2);
+  currentStep = 0;
+  renderAll('steps-wrapper');
+}
+
+function buildStepData(n1, n2) {
+  var t1 = Math.floor(n1 / 10), u1 = n1 % 10;
+  var t2 = Math.floor(n2 / 10), u2 = n2 % 10;
+  stepData = { n1:n1, n2:n2, t1:t1, u1:u1, t2:t2, u2:u2,
+    sumTens:(t1+t2)*10, sumUnits:u1+u2, total:n1+n2 };
+}
+
+function getStepList() {
+  var s = [0,1];
+  if (stepData.sumUnits >= 10) { s.push(2); }
+  s.push(3);
+  return s;
+}
+
+function goStep(dir, wrapperId) {
+  var list = getStepList();
+  currentStep = currentStep + dir;
+  if (currentStep < 0) { currentStep = 0; }
+  if (currentStep > list.length - 1) { currentStep = list.length - 1; }
+  renderAll(wrapperId);
+  gid(wrapperId).scrollIntoView();
+}
+
+function renderAll(wrapperId) {
+  var wrapper = gid(wrapperId);
+  wrapper.innerHTML = '';
+  var list = getStepList();
+  var maxIdx = list.length - 1;
+
+  var nav = document.createElement('div');
+  nav.className = 'nav-card';
+  var btnPrev = document.createElement('button');
+  btnPrev.className = 'btn-nav btn-prev';
+  btnPrev.innerHTML = '&larr; Anterior';
+  if (currentStep === 0) { btnPrev.disabled = true; }
+  btnPrev.onclick = function() { goStep(-1, wrapperId); };
+  var dotsDiv = document.createElement('div');
+  dotsDiv.className = 'dots';
+  for (var i = 0; i <= maxIdx; i++) {
+    var dot = document.createElement('div');
+    if (i < currentStep) { dot.className = 'dot dot-done'; }
+    else if (i === currentStep) { dot.className = 'dot dot-active'; }
+    else { dot.className = 'dot'; }
+    dotsDiv.appendChild(dot);
+  }
+  var btnNext = document.createElement('button');
+  btnNext.className = 'btn-nav btn-next';
+  btnNext.innerHTML = 'Siguiente &rarr;';
+  if (currentStep === maxIdx) { btnNext.disabled = true; }
+  btnNext.onclick = function() { goStep(1, wrapperId); };
+  nav.appendChild(btnPrev);
+  nav.appendChild(dotsDiv);
+  nav.appendChild(btnNext);
+  wrapper.appendChild(nav);
+
+  for (var s = 0; s <= currentStep; s++) {
+    wrapper.appendChild(buildCard(list[s], s + 1));
+  }
+}
+
+function buildCard(stepId, pNum) {
+  var d = stepData;
+  var card = document.createElement('div');
+  card.className = 'step-card';
+  var label = document.createElement('div');
+  label.className = 'step-label';
+  var body = document.createElement('div');
+  body.className = 'step-body';
+  var expl = document.createElement('div');
+  expl.className = 'explanation';
+
+  if (stepId === 0) {
+    label.innerHTML = 'Paso ' + pNum + ' &mdash; Representamos los n&uacute;meros';
+    body.appendChild(makeVSum(d.n1, d.n2, null));
+    var ba = document.createElement('div'); ba.className = 'blocks-area';
+    ba.appendChild(makeRow(d.t1, d.u1, false));
+    ba.appendChild(makeRow(d.t2, d.u2, false));
+    body.appendChild(ba);
+    expl.innerHTML = 'Representamos <b>' + d.n1 + '</b> con <b>' + d.t1 + ' barra' + (d.t1!==1?'s':'') + '</b> y <b>' + d.u1 + ' equi' + (d.u1!==1?'s':'') + '</b>.<br>Y <b>' + d.n2 + '</b> con <b>' + d.t2 + ' barra' + (d.t2!==1?'s':'') + '</b> y <b>' + d.u2 + ' equi' + (d.u2!==1?'s':'') + '</b>.';
+  } else if (stepId === 1) {
+    label.innerHTML = 'Paso ' + pNum + ' &mdash; Sumamos decenas y unidades';
+    body.appendChild(makeVSum(d.n1, d.n2, null));
+    var ba2 = document.createElement('div'); ba2.className = 'blocks-area';
+    ba2.appendChild(makeRow(d.t1, d.u1, false));
+    ba2.appendChild(makeRow(d.t2, d.u2, false));
+    body.appendChild(ba2);
+    body.appendChild(makePanel(d.n1, d.n2, d.sumTens, d.sumUnits, false, null));
+    expl.innerHTML = 'Decenas: <b>' + d.t1 + ' + ' + d.t2 + ' = ' + (d.t1+d.t2) + '</b> barras &rarr; <b class="hlr">' + d.sumTens + '</b><br>Unidades: <b>' + d.u1 + ' + ' + d.u2 + ' = ' + (d.u1+d.u2) + '</b> equis &rarr; <b class="hlr">' + d.sumUnits + '</b>';
+  } else if (stepId === 2) {
+    var extraT = Math.floor(d.sumUnits/10), remU = d.sumUnits%10;
+    label.innerHTML = 'Paso ' + pNum + ' &mdash; ' + d.sumUnits + ' equis forman ' + extraT + ' barra nueva!';
+    body.appendChild(makeVSum(d.n1, d.n2, null));
+    var ba3 = document.createElement('div'); ba3.className = 'blocks-area';
+    ba3.appendChild(makeRow(d.t1+d.t2, d.sumUnits, true));
+    var arrow = document.createElement('div'); arrow.className = 'arrow-down'; arrow.innerHTML = '&#8595;';
+    ba3.appendChild(arrow);
+    ba3.appendChild(makeRow(d.t1+d.t2+extraT, remU, false));
+    body.appendChild(ba3);
+    body.appendChild(makePanel(d.n1, d.n2, d.sumTens, d.sumUnits, false, null));
+    expl.innerHTML = 'Tenemos <b class="hlr">' + d.sumUnits + ' equis</b>: cada <b>10 equis</b> forman <b>1 barra</b>.<br>Nos quedan <b>' + (d.t1+d.t2+extraT) + ' barra' + ((d.t1+d.t2+extraT)!==1?'s':'') + '</b> y <b>' + remU + ' equi' + (remU!==1?'s':'') + '</b>.';
+  } else if (stepId === 3) {
+    var extraT2 = Math.floor(d.sumUnits/10), remU2 = d.sumUnits%10;
+    label.innerHTML = 'Paso ' + pNum + ' &mdash; Resultado final!';
+    body.appendChild(makeVSum(d.n1, d.n2, d.total));
+    var ba4 = document.createElement('div'); ba4.className = 'blocks-area';
+    ba4.appendChild(makeRow(d.t1+d.t2+extraT2, remU2, false));
+    body.appendChild(ba4);
+    body.appendChild(makePanel(d.n1, d.n2, d.sumTens, d.sumUnits, true, d.total));
+    expl.innerHTML = '<b>' + d.sumTens + ' + ' + d.sumUnits + ' = <span class="hlr">' + d.total + '</span></b><br>' + d.n1 + ' + ' + d.n2 + ' = <b>' + d.total + '</b> &#127881;';
+  }
+  card.appendChild(label);
+  card.appendChild(body);
+  card.appendChild(expl);
+  return card;
+}
+
+function makeVSum(n1, n2, result) {
+  var div = document.createElement('div'); div.className = 'vertical-sum';
+  var r1 = document.createElement('div'); r1.innerHTML = '' + n1;
+  var r2 = document.createElement('div'); r2.className = 'plus-row'; r2.innerHTML = '+ ' + n2;
+  var line = document.createElement('div'); line.className = 'divider-line';
+  div.appendChild(r1); div.appendChild(r2); div.appendChild(line);
+  if (result !== null) {
+    var r3 = document.createElement('div'); r3.className = 'result-num'; r3.innerHTML = '' + result;
+    div.appendChild(r3);
+  }
+  return div;
+}
+
+function makeRow(tens, units, faded) {
+  var row = document.createElement('div');
+  row.className = faded ? 'blocks-row faded' : 'blocks-row';
+  var tcol = document.createElement('div'); tcol.className = 'tens-col';
+  for (var i = 0; i < tens; i++) {
+    var b = document.createElement('div'); b.className = 'ten-bar'; tcol.appendChild(b);
+  }
+  var sep = document.createElement('div'); sep.className = 'sep';
+  var ucol = document.createElement('div'); ucol.className = 'units-col';
+  var remaining = units;
+  while (remaining > 0) {
+    var rowSize = remaining >= 5 ? 5 : remaining;
+    var urow = document.createElement('div'); urow.className = 'units-row';
+    for (var j = 0; j < rowSize; j++) {
+      var x = document.createElement('div'); x.className = 'unit-x'; urow.appendChild(x);
+    }
+    ucol.appendChild(urow);
+    remaining = remaining - rowSize;
+  }
+  row.appendChild(tcol); row.appendChild(sep); row.appendChild(ucol);
+  return row;
+}
+
+function makePanel(n1, n2, sumTens, sumUnits, showResult, total) {
+  var p = document.createElement('div'); p.className = 'right-panel';
+  var p1 = document.createElement('div'); p1.className = 'pill pill-blue'; p1.innerHTML = '' + n1;
+  var plus = document.createElement('div'); plus.className = 'panel-plus'; plus.innerHTML = '+';
+  var p2 = document.createElement('div'); p2.className = 'pill pill-blue'; p2.innerHTML = '' + n2;
+  var line1 = document.createElement('div'); line1.className = 'panel-line';
+  var p3 = document.createElement('div'); p3.className = 'pill pill-green'; p3.innerHTML = sumTens + '<br>' + sumUnits;
+  p.appendChild(p1); p.appendChild(plus); p.appendChild(p2); p.appendChild(line1); p.appendChild(p3);
+  if (showResult) {
+    var dline = document.createElement('div'); dline.className = 'panel-dline';
+    var l1 = document.createElement('span'); l1.className = 'panel-line';
+    var l2 = document.createElement('span'); l2.className = 'panel-line';
+    dline.appendChild(l1); dline.appendChild(l2);
+    var p4 = document.createElement('div'); p4.className = 'pill pill-filled'; p4.innerHTML = '' + total;
+    p.appendChild(dline); p.appendChild(p4);
+  } else {
+    var line2 = document.createElement('div'); line2.className = 'panel-line';
+    var p4b = document.createElement('div'); p4b.className = 'pill pill-empty';
+    p.appendChild(line2); p.appendChild(p4b);
+  }
+  return p;
+}
+
+/* ===== LLAMADA A ANTHROPIC API ===== */
+function callVisionAPI(base64img, mediaType, callback) {
+  if (!apiKey) { alert('Primero guarda tu clave de API en la parte de arriba'); return; }
+  var prompt = 'Observa esta imagen. Hay una suma de dos numeros. Extrae los dos numeros y respondeme SOLO con este formato exacto, sin ningun texto extra:\nNUMERO1+NUMERO2\nPor ejemplo: 46+27\nSi no ves una suma clara, responde: ERROR';
+  fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-opus-4-5',
+      max_tokens: 50,
+      messages: [{
+        role: 'user',
+        content: [{
+          type: 'image',
+          source: { type: 'base64', media_type: mediaType, data: base64img }
+        }, {
+          type: 'text',
+          text: prompt
+        }]
+      }]
+    })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data && data.content && data.content[0] && data.content[0].text) {
+      callback(null, data.content[0].text.trim());
+    } else {
+      callback('No se pudo obtener respuesta');
+    }
+  })
+  .catch(function(e) { callback('Error de red: ' + e.message); });
+}
+
+function parseAPIResponse(text) {
+  var clean = text.replace(/\s/g, '');
+  var parts = clean.split('+');
+  if (parts.length === 2) {
+    var n1 = parseInt(parts[0]);
+    var n2 = parseInt(parts[1]);
+    if (!isNaN(n1) && !isNaN(n2) && n1 >= 0 && n1 <= 99 && n2 >= 0 && n2 <= 99) {
+      return { n1: n1, n2: n2 };
+    }
+  }
+  return null;
+}
+
+/* ===== FOTO ===== */
+var fotoBase64 = null;
+var fotoMediaType = 'image/jpeg';
+
+gid('foto-file').onchange = function() {
+  var file = this.files[0];
+  if (!file) { return; }
+  fotoMediaType = file.type || 'image/jpeg';
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var dataUrl = e.target.result;
+    var base64 = dataUrl.split(',')[1];
+    fotoBase64 = base64;
+    gid('foto-preview').src = dataUrl;
+    gid('foto-preview').style.display = 'block';
+    gid('upload-area').style.display = 'none';
+    gid('btn-foto-resolver').style.display = 'block';
+    gid('foto-result').classList.remove('visible');
+    gid('foto-steps-wrapper').innerHTML = '';
+  };
+  reader.readAsDataURL(file);
+};
+
+gid('btn-foto-resolver').onclick = function() {
+  if (!fotoBase64) { return; }
+  gid('foto-loading').classList.add('visible');
+  gid('btn-foto-resolver').disabled = true;
+  gid('foto-result').classList.remove('visible');
+  gid('foto-steps-wrapper').innerHTML = '';
+
+  callVisionAPI(fotoBase64, fotoMediaType, function(err, text) {
+    gid('foto-loading').classList.remove('visible');
+    gid('btn-foto-resolver').disabled = false;
+    if (err) {
+      gid('foto-result').innerHTML = 'Error: ' + err;
+      gid('foto-result').classList.add('visible');
+      return;
+    }
+    if (text === 'ERROR') {
+      gid('foto-result').innerHTML = 'No se detect\u00f3 una suma en la imagen. Prueba con otra foto.';
+      gid('foto-result').classList.add('visible');
+      return;
+    }
+    var nums = parseAPIResponse(text);
+    if (!nums) {
+      gid('foto-result').innerHTML = 'No se pudo leer la suma. Respuesta: ' + text;
+      gid('foto-result').classList.add('visible');
+      return;
+    }
+    gid('foto-result').innerHTML = 'Suma detectada: ' + nums.n1 + ' + ' + nums.n2 + ' = ' + (nums.n1 + nums.n2);
+    gid('foto-result').classList.add('visible');
+    buildStepData(nums.n1, nums.n2);
+    currentStep = 0;
+    renderAll('foto-steps-wrapper');
+    gid('foto-steps-wrapper').scrollIntoView();
+  });
+};
+
+/* ===== CÁMARA ===== */
+var cameraStream = null;
+var cameraCapturing = false;
+var capturedBase64 = null;
+
+function startCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    alert('Tu navegador no soporta acceso a la c\u00e1mara');
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+  .then(function(stream) {
+    cameraStream = stream;
+    var video = gid('camera-video');
+    video.srcObject = stream;
+    video.style.display = 'block';
+    gid('cam-off-msg').style.display = 'none';
+    gid('btn-cam-start').style.display = 'none';
+    gid('btn-cam-capture').style.display = 'inline-block';
+    gid('btn-cam-stop').style.display = 'inline-block';
+    gid('scan-line').classList.add('active');
+  })
+  .catch(function(e) {
+    alert('No se pudo acceder a la c\u00e1mara: ' + e.message);
+  });
+}
+
+function stopCamera() {
+  if (cameraStream) {
+    var tracks = cameraStream.getTracks();
+    for (var i = 0; i < tracks.length; i++) { tracks[i].stop(); }
+    cameraStream = null;
+  }
+  var video = gid('camera-video');
+  video.srcObject = null;
+  video.style.display = 'none';
+  gid('cam-off-msg').style.display = 'block';
+  gid('btn-cam-start').style.display = 'inline-block';
+  gid('btn-cam-capture').style.display = 'none';
+  gid('btn-cam-stop').style.display = 'none';
+  gid('scan-line').classList.remove('active');
+  gid('live-result-box').style.display = 'none';
+}
+
+function captureFrame() {
+  if (!cameraStream) { return; }
+  var video = gid('camera-video');
+  var canvas = gid('camera-canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  var ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0);
+  var dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+  capturedBase64 = dataUrl.split(',')[1];
+
+  gid('live-result-box').innerHTML = 'Analizando...';
+  gid('live-result-box').style.display = 'block';
+  gid('cam-loading').classList.add('visible');
+  gid('btn-cam-capture').disabled = true;
+  gid('cam-result').classList.remove('visible');
+  gid('cam-steps-wrapper').innerHTML = '';
+  gid('btn-cam-resolver').style.display = 'none';
+
+  callVisionAPI(capturedBase64, 'image/jpeg', function(err, text) {
+    gid('cam-loading').classList.remove('visible');
+    gid('btn-cam-capture').disabled = false;
+
+    if (err) {
+      gid('live-result-box').innerHTML = 'Error';
+      gid('cam-result').innerHTML = 'Error: ' + err;
+      gid('cam-result').classList.add('visible');
+      return;
+    }
+    if (text === 'ERROR') {
+      gid('live-result-box').innerHTML = 'No se detect\u00f3 suma';
+      gid('cam-result').innerHTML = 'No se detect\u00f3 una suma. Apunta mejor y vuelve a capturar.';
+      gid('cam-result').classList.add('visible');
+      return;
+    }
+    var nums = parseAPIResponse(text);
+    if (!nums) {
+      gid('live-result-box').innerHTML = 'No reconocido';
+      gid('cam-result').innerHTML = 'No se pudo leer: ' + text;
+      gid('cam-result').classList.add('visible');
+      return;
+    }
+    gid('live-result-box').innerHTML = nums.n1 + ' + ' + nums.n2 + ' = ' + (nums.n1+nums.n2);
+    gid('cam-result').innerHTML = 'Suma detectada: ' + nums.n1 + ' + ' + nums.n2 + ' = ' + (nums.n1+nums.n2);
+    gid('cam-result').classList.add('visible');
+    buildStepData(nums.n1, nums.n2);
+    currentStep = 0;
+    renderAll('cam-steps-wrapper');
+    gid('btn-cam-resolver').style.display = 'block';
+    gid('cam-steps-wrapper').scrollIntoView();
+  });
+}
+
+/* ===== BOTÓN VER PASO A PASO DESDE CÁMARA ===== */
+gid('btn-cam-resolver').onclick = function() {
+  gid('cam-steps-wrapper').scrollIntoView();
+};
+
+/* ===== ARRANQUE ===== */
+gid('btn-calc').onclick = function() { startSum(); };
+startSum();
+</script>
+</body>
+</html>
